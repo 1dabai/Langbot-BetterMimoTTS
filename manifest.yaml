@@ -1,0 +1,348 @@
+apiVersion: v1
+kind: Plugin
+metadata:
+  author: 1dabai
+  name: BetterMimoTTS
+  repository: https://github.com/1dabai/Langbot-BetterMimoTTS
+  version: 0.7.1
+  description:
+    en_US: A better TTS plugin using Xiaomi MiMo TTS API. Supports preset voices, voice design, voice cloning, and LLM text processing.
+    zh_Hans: 一个更好的TTS插件，使用小米MiMo TTS API，支持预置音色、音色设计、音色克隆和LLM文本加工。
+  label:
+    en_US: BetterMimoTTS
+    zh_Hans: 更好的MimoTTS
+  icon: assets/icon.svg
+spec:
+  config:
+  # --- 基础配置 ---
+  - name: api_key
+    type: string
+    label:
+      en_US: MiMo API Key
+      zh_Hans: MiMo API密钥
+    description:
+      en_US: Your Xiaomi MiMo API Key
+      zh_Hans: 你的小米MiMo API密钥
+    required: true
+  - name: tts_model
+    type: select
+    label:
+      en_US: TTS Model
+      zh_Hans: TTS模型
+    description:
+      en_US: "Select TTS model. Preset: use built-in voices. VoiceDesign: describe voice with text. VoiceClone: clone from audio sample."
+      zh_Hans: "选择TTS模型。预置音色：使用内置音色。音色设计：用文字描述生成音色。音色克隆：从音频样本复刻音色。"
+    required: false
+    default: mimo-v2.5-tts
+    options:
+    - name: mimo-v2.5-tts
+      label:
+        en_US: Preset Voice (预置音色)
+        zh_Hans: 预置音色
+    - name: mimo-v2.5-tts-voicedesign
+      label:
+        en_US: Voice Design (音色设计)
+        zh_Hans: 音色设计
+    - name: mimo-v2.5-tts-voiceclone
+      label:
+        en_US: Voice Clone (音色克隆)
+        zh_Hans: 音色克隆
+
+  # ========== 预置音色模型配置 (mimo-v2.5-tts) ==========
+  - name: voice
+    type: select
+    label:
+      en_US: Preset Voice
+      zh_Hans: 预置音色
+    description:
+      en_US: Select a preset voice (only for Preset Voice model)
+      zh_Hans: 选择预置音色（仅预置音色模型可用）
+    required: false
+    default: mimo_default
+    show_if:
+      field: tts_model
+      operator: eq
+      value: mimo-v2.5-tts
+    options:
+    - name: mimo_default
+      label:
+        en_US: Default (Auto)
+        zh_Hans: 默认（自动）
+    - name: 冰糖
+      label:
+        en_US: Bingtang (Chinese Female)
+        zh_Hans: 冰糖（中文女声）
+    - name: 茉莉
+      label:
+        en_US: Molly (Chinese Female)
+        zh_Hans: 茉莉（中文女声）
+    - name: 苏打
+      label:
+        en_US: Soda (Chinese Male)
+        zh_Hans: 苏打（中文男声）
+    - name: 白桦
+      label:
+        en_US: Birch (Chinese Male)
+        zh_Hans: 白桦（中文男声）
+    - name: Mia
+      label:
+        en_US: Mia (English Female)
+        zh_Hans: Mia（英文女声）
+    - name: Chloe
+      label:
+        en_US: Chloe (English Female)
+        zh_Hans: Chloe（英文女声）
+    - name: Milo
+      label:
+        en_US: Milo (English Male)
+        zh_Hans: Milo（英文男声）
+    - name: Dean
+      label:
+        en_US: Dean (English Male)
+        zh_Hans: Dean（英文男声）
+  - name: dialect
+    type: select
+    label:
+      en_US: Dialect
+      zh_Hans: 方言
+    description:
+      en_US: Select dialect for TTS (only for Preset Voice model). Leave empty for normal speech.
+      zh_Hans: 选择TTS方言（仅预置音色模型可用）。不选则为正常普通话。
+    required: false
+    default: none
+    show_if:
+      field: tts_model
+      operator: eq
+      value: mimo-v2.5-tts
+    options:
+    - name: none
+      label:
+        en_US: Normal (普通话)
+        zh_Hans: 正常（普通话）
+    - name: 东北话
+      label:
+        en_US: Northeastern Mandarin (东北话)
+        zh_Hans: 东北话
+    - name: 四川话
+      label:
+        en_US: Sichuan Dialect (四川话)
+        zh_Hans: 四川话
+    - name: 河南话
+      label:
+        en_US: Henan Dialect (河南话)
+        zh_Hans: 河南话
+    - name: 粤语
+      label:
+        en_US: Cantonese (粤语)
+        zh_Hans: 粤语
+  - name: sing_detect
+    type: boolean
+    label:
+      en_US: Sing Detection (唱歌检测)
+      zh_Hans: 唱歌检测
+    description:
+      en_US: "Detect lyrics in user input and sing them via TTS. Only works with Preset Voice model (mimo-v2.5-tts)."
+      zh_Hans: "检测用户输入中的歌词并以唱歌方式合成语音。仅预置音色模型(mimo-v2.5-tts)可用。"
+    default: false
+    required: false
+    show_if:
+      field: tts_model
+      operator: eq
+      value: mimo-v2.5-tts
+
+  # ========== 音色设计模型配置 (mimo-v2.5-tts-voicedesign) ==========
+  - name: voice_design_preset
+    type: select
+    label:
+      en_US: Voice Design Mode
+      zh_Hans: 音色设计模式
+    description:
+      en_US: "Select preset voice or choose 'Custom Describe' to enter voice description."
+      zh_Hans: "选择预置音色，或选择'自定义描述'输入音色描述。"
+    required: false
+    default: mimo_default
+    show_if:
+      field: tts_model
+      operator: eq
+      value: mimo-v2.5-tts-voicedesign
+    options:
+    - name: mimo_default
+      label:
+        en_US: Default (Auto)
+        zh_Hans: 默认（自动）
+    - name: describe
+      label:
+        en_US: Custom Describe (自定义描述)
+        zh_Hans: 自定义描述
+    - name: 冰糖
+      label:
+        en_US: Bingtang (音)
+        zh_Hans: 冰糖（音）
+    - name: 茉莉
+      label:
+        en_US: Molly (音)
+        zh_Hans: 茉莉（音）
+    - name: 苏打
+      label:
+        en_US: Soda (音)
+        zh_Hans: 苏打（音）
+    - name: 白桦
+      label:
+        en_US: Birch (音)
+        zh_Hans: 白桦（音）
+    - name: Mia
+      label:
+        en_US: Mia (音)
+        zh_Hans: Mia（音）
+    - name: Chloe
+      label:
+        en_US: Chloe (音)
+        zh_Hans: Chloe（音）
+    - name: Milo
+      label:
+        en_US: Milo (音)
+        zh_Hans: Milo（音）
+    - name: Dean
+      label:
+        en_US: Dean (音)
+        zh_Hans: Dean（音）
+  - name: voice_design_prompt
+    type: text
+    label:
+      en_US: Voice Description
+      zh_Hans: 音色描述
+    description:
+      en_US: "Describe the voice you want in natural language (e.g. 年轻男性，声音低沉有磁性，语速适中). Only used when 'Custom Describe' is selected above."
+      zh_Hans: "用自然语言描述你想要的音色（如年轻男性，声音低沉有磁性，语速适中）。仅在上方选择'自定义描述'时生效。"
+    required: false
+    default: ''
+    show_if:
+      field: voice_design_preset
+      operator: eq
+      value: describe
+
+  # ========== 音色克隆模型配置 (mimo-v2.5-tts-voiceclone) ==========
+  - name: voice_clone_audio
+    type: file
+    accept: 'audio/mpeg,audio/wav'
+    label:
+      en_US: Voice Sample Audio
+      zh_Hans: 音色样本音频
+    description:
+      en_US: "Upload audio sample (mp3 or wav, max 10MB) for voice cloning."
+      zh_Hans: "上传音频样本（mp3或wav，最大10MB）用于音色克隆。"
+    required: false
+    show_if:
+      field: tts_model
+      operator: eq
+      value: mimo-v2.5-tts-voiceclone
+
+  # ========== LLM文本加工配置（通用） ==========
+  - name: llm_process_enabled
+    type: boolean
+    label:
+      en_US: Enable LLM Text Processing
+      zh_Hans: 启用LLM文本加工
+    description:
+      en_US: Use LLM to process text before TTS. Convert to colloquial expression and add style tags.
+      zh_Hans: 在TTS前使用LLM加工文本，转为口语化表达并添加风格标签。
+    default: false
+    required: false
+  - name: llm_model
+    type: llm-model-selector
+    label:
+      en_US: LLM Model
+      zh_Hans: LLM模型
+    description:
+      en_US: Select LLM model for text processing (only used when LLM Text Processing is enabled)
+      zh_Hans: 选择用于文本加工的LLM模型（仅在启用LLM文本加工时使用）
+    required: false
+    show_if:
+      field: llm_process_enabled
+      operator: eq
+      value: true
+  - name: llm_process_prompt
+    type: text
+    label:
+      en_US: LLM Process Prompt
+      zh_Hans: LLM加工提示词
+    description:
+      en_US: "Custom prompt for LLM text processing. Leave empty for default prompt."
+      zh_Hans: "自定义LLM文本加工提示词。留空使用默认提示词。"
+    required: false
+    default: ''
+    show_if:
+      field: llm_process_enabled
+      operator: eq
+      value: true
+
+  # ========== 通用配置 ==========
+  - name: auto_tts
+    type: boolean
+    label:
+      en_US: Auto TTS
+      zh_Hans: 自动语音合成
+    description:
+      en_US: Automatically convert AI replies to voice messages
+      zh_Hans: 自动将AI回复转换为语音消息
+    default: false
+    required: false
+  - name: trigger_mode
+    type: select
+    label:
+      en_US: Trigger Mode
+      zh_Hans: 触发模式
+    description:
+      en_US: "all: trigger in both group and private chat. group: only in group chat (requires @ai or group response rule). private: only in private chat."
+      zh_Hans: "全部：群聊和私聊都触发。仅群聊：只在群聊中触发（需要@ai或群响应规则）。仅私聊：只在私聊中触发。"
+    required: false
+    default: all
+    show_if:
+      field: auto_tts
+      operator: eq
+      value: true
+    options:
+    - name: all
+      label:
+        en_US: All (群聊+私聊)
+        zh_Hans: 全部（群聊+私聊）
+    - name: group
+      label:
+        en_US: Group Only (仅群聊)
+        zh_Hans: 仅群聊
+    - name: private
+      label:
+        en_US: Private Only (仅私聊)
+        zh_Hans: 仅私聊
+  - name: intercept_text
+    type: boolean
+    label:
+      en_US: Intercept Text Reply
+      zh_Hans: 拦截文字回复
+    description:
+      en_US: Block original text reply when sending voice (only works with Auto TTS enabled)
+      zh_Hans: 发送语音时拦截原始文字回复（仅在自动语音合成开启时生效）
+    default: false
+    required: false
+  - name: style
+    type: string
+    label:
+      en_US: Style Instruction
+      zh_Hans: 风格指令
+    description:
+      en_US: Natural language style instruction for TTS (e.g. "用温柔轻快的语调说话")
+      zh_Hans: TTS的自然语言风格指令（如"用温柔轻快的语调说话"）
+    required: false
+    default: ''
+
+  components:
+    Command:
+      fromDirs:
+      - path: components/commands/
+    EventListener:
+      fromDirs:
+      - path: components/event_listener/
+execution:
+  python:
+    path: main.py
+    attr: BetterMimoTTS
